@@ -1,5 +1,5 @@
 // Settings sections: colour theme picker + audio (music / sound effects with volume sliders)
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { Check, Music, Music2, Volume2, VolumeX } from 'lucide-react'
 import { Toggle } from './PrivacySettings'
@@ -53,8 +53,8 @@ export function ThemePicker({ update }) {
 }
 
 function VolumeSlider({ label, value, disabled, onPreview, onCommit }) {
-  const [local, setLocal] = useState(value)
-  useEffect(() => setLocal(value), [value])
+  const [draft, setDraft] = useState(null)
+  const local = draft ?? value
   return (
     <label className={`flex items-center gap-4 rounded-2xl bg-black/20 px-5 py-3 ${disabled ? 'opacity-50' : ''}`}>
       <span className="w-28 shrink-0 text-sm font-semibold">{label}</span>
@@ -65,11 +65,18 @@ function VolumeSlider({ label, value, disabled, onPreview, onCommit }) {
         value={local}
         disabled={disabled}
         onChange={(e) => {
-          setLocal(Number(e.target.value))
-          onPreview(Number(e.target.value))
+          const next = Number(e.target.value)
+          setDraft(next)
+          onPreview(next)
         }}
-        onPointerUp={() => onCommit(local)}
-        onKeyUp={() => onCommit(local)}
+        onPointerUp={() => {
+          onCommit(local)
+          setDraft(null)
+        }}
+        onKeyUp={() => {
+          onCommit(local)
+          setDraft(null)
+        }}
         className="h-2 flex-1 cursor-pointer accent-[var(--color-banana-400)]"
       />
       <span className="w-10 text-right font-bold">{local}%</span>

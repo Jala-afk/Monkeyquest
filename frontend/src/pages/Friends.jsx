@@ -102,10 +102,7 @@ export default function Friends() {
 
   // search as you type (debounced so we do not send a request on every key press)
   useEffect(() => {
-    if (query.trim().length < 2) {
-      setResults([])
-      return undefined
-    }
+    if (query.trim().length < 2) return undefined
     const id = setTimeout(() => {
       api
         .get('/api/friends/search', { params: { q: query.trim() } })
@@ -114,6 +111,8 @@ export default function Friends() {
     }, 300)
     return () => clearTimeout(id)
   }, [query])
+
+  const visibleResults = query.trim().length < 2 ? [] : results
 
   const act = async (fn, message) => {
     setBusy(true)
@@ -218,8 +217,10 @@ export default function Friends() {
             />
           </label>
           <ul className="mt-3 space-y-2">
-            {query.trim().length >= 2 && results.length === 0 && <li className="text-white/55">No players found.</li>}
-            {results.map((p) => (
+            {query.trim().length >= 2 && visibleResults.length === 0 && (
+              <li className="text-white/55">No players found.</li>
+            )}
+            {visibleResults.map((p) => (
               <PlayerRow key={p.username} player={p}>
                 {p.relationship === 'friend' && <span className="text-sm font-semibold text-leaf-300">Friends ✓</span>}
                 {p.relationship === 'outgoing' && <span className="text-sm text-white/60">Request sent</span>}

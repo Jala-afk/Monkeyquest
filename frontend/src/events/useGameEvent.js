@@ -4,7 +4,9 @@ import { gameBus } from './eventBus'
 
 export function useGameEvent(type, handler) {
   const handlerRef = useRef(handler)
-  handlerRef.current = handler
+  useEffect(() => {
+    handlerRef.current = handler
+  })
 
   useEffect(() => {
     const unsubscribe = gameBus.on(type, (payload, event) => handlerRef.current(payload, event))

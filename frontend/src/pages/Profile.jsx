@@ -1,5 +1,5 @@
 // Player profile: edit your monkey, view stats and recent games
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Save } from 'lucide-react'
 import GameButton from '../components/GameButton'
@@ -18,14 +18,17 @@ export default function Profile() {
   const { data, error, loading } = useApi('/api/profile/me')
   const { data: history } = useApi('/api/game/history')
   const p = user.profile
-  const [form, setForm] = useState({ display_name: p.display_name, avatar: p.avatar, monkey_color: p.monkey_color })
+  const [edits, setEdits] = useState({})
   const [message, setMessage] = useState('')
   const [saveError, setSaveError] = useState('')
   const [saving, setSaving] = useState(false)
 
-  useEffect(() => {
-    setForm({ display_name: p.display_name, avatar: p.avatar, monkey_color: p.monkey_color })
-  }, [p.display_name, p.avatar, p.monkey_color])
+  const form = {
+    display_name: edits.display_name ?? p.display_name,
+    avatar: edits.avatar ?? p.avatar,
+    monkey_color: edits.monkey_color ?? p.monkey_color,
+  }
+  const setForm = (next) => setEdits(next)
 
   const save = async () => {
     setSaving(true)
@@ -34,6 +37,7 @@ export default function Profile() {
     try {
       const res = await api.patch('/api/profile/me', form)
       setProfile(res.data)
+      setEdits({})
       setMessage('Saved!')
     } catch (err) {
       setSaveError(errorMessage(err))

@@ -14,14 +14,11 @@ const AuthContext = createContext(null)
 export function AuthProvider({ children }) {
   const navigate = useNavigate()
   const [user, setUser] = useState(null)
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(() => Boolean(getToken()))
 
   // On page load: if we have a saved token, ask the server who it belongs to.
   useEffect(() => {
-    if (!getToken()) {
-      setLoading(false)
-      return
-    }
+    if (!getToken()) return
     api
       .get('/api/auth/me')
       .then((res) => setUser(res.data))

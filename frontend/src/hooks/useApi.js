@@ -21,8 +21,25 @@ export function useApi(url) {
   }, [url])
 
   useEffect(() => {
-    load()
-  }, [load])
+    let active = true
+    api
+      .get(url)
+      .then((res) => {
+        if (active) {
+          setData(res.data)
+          setError('')
+        }
+      })
+      .catch((err) => {
+        if (active) setError(errorMessage(err))
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [url])
 
   return { data, error, loading, reload: load, setData }
 }

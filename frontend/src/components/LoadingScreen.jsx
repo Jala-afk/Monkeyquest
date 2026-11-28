@@ -1,4 +1,5 @@
 // Full-screen jungle loading screen with a swinging monkey
+import { useState } from 'react'
 import { motion } from 'framer-motion'
 
 const TIPS = [
@@ -9,7 +10,7 @@ const TIPS = [
 ]
 
 export default function LoadingScreen({ message = 'Loading the jungle…' }) {
-  const tip = TIPS[Math.floor(Date.now() / 4000) % TIPS.length]
+  const [tip] = useState(() => TIPS[Math.floor(Date.now() / 4000) % TIPS.length])
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-6 text-center">
       <motion.div

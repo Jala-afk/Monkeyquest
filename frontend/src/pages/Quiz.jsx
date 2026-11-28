@@ -50,7 +50,9 @@ export default function Quiz() {
   const [quitting, setQuitting] = useState(false)
 
   const phaseRef = useRef(phase)
-  phaseRef.current = phase
+  useEffect(() => {
+    phaseRef.current = phase
+  }, [phase])
 
   // ---------------------------------------------------------------- end of game
   const announceEnd = useCallback(
@@ -105,7 +107,10 @@ export default function Quiz() {
   }, [sessionId, navigate, announceEnd])
 
   useEffect(() => {
-    loadQuestion()
+    const id = setTimeout(() => {
+      loadQuestion()
+    }, 0)
+    return () => clearTimeout(id)
   }, [loadQuestion])
 
   // faster background music while playing, calm music again when leaving
