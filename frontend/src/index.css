@@ -1,0 +1,150 @@
+/* Monkey Quest - global styles and jungle theme (Tailwind CSS v4) */
+@import "tailwindcss";
+
+@theme {
+  --color-jungle-950: #04240f;
+  --color-jungle-900: #0a3a1c;
+  --color-jungle-800: #105228;
+  --color-jungle-700: #166534;
+  --color-jungle-600: #15803d;
+  --color-leaf-300: #86efac;
+  --color-leaf-400: #4ade80;
+  --color-leaf-500: #22c55e;
+  --color-banana-200: #fef08a;
+  --color-banana-300: #fde047;
+  --color-banana-400: #facc15;
+  --color-banana-500: #eab308;
+  --color-banana-700: #a16207;
+  --color-bark-500: #8b5a2b;
+  --color-bark-700: #5c3a1a;
+  --font-display: "Fredoka", system-ui, sans-serif;
+}
+
+/* ---------- Colour themes: override the theme variables (Tailwind reads them at runtime) ---------- */
+[data-theme='ocean'] {
+  --color-jungle-950: #021627;
+  --color-jungle-900: #052a4a;
+  --color-jungle-800: #0b3d6b;
+  --color-jungle-700: #0e4f8a;
+  --color-jungle-600: #0369a1;
+  --color-leaf-300: #a5f3fc;
+  --color-leaf-400: #22d3ee;
+  --color-leaf-500: #06b6d4;
+}
+
+[data-theme='volcano'] {
+  --color-jungle-950: #1a0505;
+  --color-jungle-900: #330a0a;
+  --color-jungle-800: #5c1010;
+  --color-jungle-700: #7f1d1d;
+  --color-jungle-600: #b45309;
+  --color-leaf-300: #fed7aa;
+  --color-leaf-400: #fb923c;
+  --color-leaf-500: #f97316;
+}
+
+[data-theme='night'] {
+  --color-jungle-950: #0a0720;
+  --color-jungle-900: #140f38;
+  --color-jungle-800: #221a57;
+  --color-jungle-700: #2e2475;
+  --color-jungle-600: #5b21b6;
+  --color-leaf-300: #ddd6fe;
+  --color-leaf-400: #a78bfa;
+  --color-leaf-500: #8b5cf6;
+}
+
+[data-theme='candy'] {
+  --color-jungle-950: #2a0722;
+  --color-jungle-900: #4a0f3e;
+  --color-jungle-800: #6b1559;
+  --color-jungle-700: #8a1c73;
+  --color-jungle-600: #be185d;
+  --color-leaf-300: #fbcfe8;
+  --color-leaf-400: #f472b6;
+  --color-leaf-500: #ec4899;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-display);
+  color: white;
+  background-color: var(--color-jungle-950);
+  background-image:
+    radial-gradient(ellipse at 15% 0%, rgba(250, 204, 21, 0.16), transparent 45%),
+    radial-gradient(ellipse at 85% 100%, color-mix(in srgb, var(--color-leaf-400) 20%, transparent), transparent 50%),
+    linear-gradient(170deg, var(--color-jungle-800) 0%, var(--color-jungle-900) 45%, var(--color-jungle-950) 100%);
+  background-attachment: fixed;
+  transition: background-color 0.4s ease;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Glassmorphism panel used across the game UI */
+.glass {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 20px 50px -20px rgba(0, 0, 0, 0.55);
+}
+
+.glass-strong {
+  background: rgba(6, 40, 18, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.text-outline {
+  text-shadow: 0 3px 0 rgba(0, 0, 0, 0.35);
+}
+
+/* Hanging-vines decoration along the top of the screen */
+.vines {
+  --vine-a: var(--color-jungle-700);
+  --vine-b: var(--color-jungle-600);
+  pointer-events: none;
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 90px;
+  background:
+    radial-gradient(circle at 5% -20%, var(--vine-a) 40px, transparent 41px),
+    radial-gradient(circle at 18% -40%, var(--vine-b) 60px, transparent 61px),
+    radial-gradient(circle at 37% -30%, var(--vine-a) 45px, transparent 46px),
+    radial-gradient(circle at 58% -45%, var(--vine-b) 65px, transparent 66px),
+    radial-gradient(circle at 78% -30%, var(--vine-a) 50px, transparent 51px),
+    radial-gradient(circle at 96% -40%, var(--vine-b) 60px, transparent 61px);
+  opacity: 0.55;
+  z-index: 0;
+}
+
+input:focus-visible,
+button:focus-visible,
+a:focus-visible,
+select:focus-visible {
+  outline: 3px solid var(--color-banana-300);
+  outline-offset: 2px;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
