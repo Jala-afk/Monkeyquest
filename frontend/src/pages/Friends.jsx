@@ -89,6 +89,17 @@ export default function Friends() {
   const [error, setError] = useState('')
   const [removeTarget, setRemoveTarget] = useState(null)
 
+  const { reload: reloadFriends } = friends
+  const { reload: reloadChallenges } = challenges
+  useEffect(() => {
+    const onChanged = () => {
+      reloadFriends()
+      reloadChallenges()
+    }
+    window.addEventListener('mq:friends-changed', onChanged)
+    return () => window.removeEventListener('mq:friends-changed', onChanged)
+  }, [reloadFriends, reloadChallenges])
+
   // search as you type (debounced so we do not send a request on every key press)
   useEffect(() => {
     if (query.trim().length < 2) {

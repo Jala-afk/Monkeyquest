@@ -30,17 +30,17 @@ export default function NotificationPanel({ notifications }) {
     }
   }, [open])
 
-  const refreshAll = () => {
-    notifications.refresh?.()
+  const refreshAll = (notifyFriends = false) => {
     window.dispatchEvent(new Event('mq:notifications'))
+    if (notifyFriends) window.dispatchEvent(new Event('mq:friends-changed'))
   }
 
-  const runAction = async (id, fn, successMessage) => {
+  const runAction = async (id, fn, successMessage, notifyFriends = false) => {
     setBusyId(id)
     try {
       const result = await fn()
       if (successMessage) toast(successMessage)
-      refreshAll()
+      refreshAll(notifyFriends)
       return result
     } catch (err) {
       toast(errorMessage(err), 'error')
@@ -182,6 +182,7 @@ export default function NotificationPanel({ notifications }) {
                                     item.id,
                                     () => api.post(`/api/friends/requests/${item.request_id}/accept`),
                                     'Friend request accepted!',
+                                    true,
                                   )
                                 }
                                 className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-leaf-500 px-3 py-1 text-xs font-bold text-jungle-950 hover:bg-leaf-400 disabled:opacity-50"
@@ -196,6 +197,7 @@ export default function NotificationPanel({ notifications }) {
                                     item.id,
                                     () => api.delete(`/api/friends/requests/${item.request_id}`),
                                     'Request declined',
+                                    true,
                                   )
                                 }
                                 className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-white/10 px-3 py-1 text-xs font-semibold hover:bg-white/20 disabled:opacity-50"
@@ -223,6 +225,7 @@ export default function NotificationPanel({ notifications }) {
                                     item.id,
                                     () => api.post(`/api/challenges/${item.challenge_id}/decline`),
                                     'Challenge declined',
+                                    true,
                                   )
                                 }
                                 className="inline-flex cursor-pointer items-center gap-1 rounded-xl bg-white/10 px-3 py-1 text-xs font-semibold hover:bg-white/20 disabled:opacity-50"
