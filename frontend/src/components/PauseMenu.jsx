@@ -1,6 +1,7 @@
 // Pause menu shown while a game is paused. The server has stopped the clock and hidden the question.
 import { motion } from 'framer-motion'
 import { LogOut, Play } from 'lucide-react'
+import BackButton from './BackButton'
 import GameButton from './GameButton'
 import { AudioSettings } from './AppearanceSettings'
 import { useAuth } from '../context/AuthContext'
@@ -31,6 +32,9 @@ export default function PauseMenu({ pausesLeft, onResume, onQuit, busy }) {
         aria-modal="true"
         aria-labelledby="pause-title"
       >
+        <div className="mb-2 text-left">
+          <BackButton onClick={onQuit} label="Back" />
+        </div>
         <motion.div
           className="text-7xl"
           animate={{ rotate: [0, -6, 6, 0] }}

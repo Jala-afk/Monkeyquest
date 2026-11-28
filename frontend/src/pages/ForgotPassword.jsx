@@ -62,6 +62,7 @@ export default function ForgotPassword() {
     <AuthCard
       title="Forgot your password?"
       subtitle={step === 1 ? 'No problem - let’s find your account' : 'Answer your security question'}
+      backFallback="/login"
       footer={
         <Link to="/login" className="inline-flex items-center gap-1 font-bold text-banana-300 hover:underline">
           <ArrowLeft className="h-4 w-4" /> Back to log in
