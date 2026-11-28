@@ -37,7 +37,7 @@ function DeleteAccountDialog({ onClose }) {
     try {
       await api.post('/api/privacy/delete-account', {
         confirm,
-        password: user.is_guest || user.auth_provider === 'google' ? null : password,
+        password: user.is_guest || user.has_password === false ? null : password,
       })
       clearToken()
       navigate('/', { replace: true })
@@ -80,7 +80,7 @@ function DeleteAccountDialog({ onClose }) {
           onChange={(e) => setConfirm(e.target.value)}
           autoComplete="off"
         />
-        {!user.is_guest && user.auth_provider !== 'google' && (
+        {!user.is_guest && user.has_password !== false && (
           <Field
             label="Your password"
             type="password"
@@ -97,7 +97,7 @@ function DeleteAccountDialog({ onClose }) {
           <GameButton
             variant="danger"
             className="flex-1"
-            disabled={busy || confirm !== 'DELETE' || (!user.is_guest && user.auth_provider !== 'google' && !password)}
+            disabled={busy || confirm !== 'DELETE' || (!user.is_guest && user.has_password !== false && !password)}
             onClick={remove}
           >
             <Trash2 className="h-5 w-5" /> {busy ? 'Deleting…' : 'Delete forever'}

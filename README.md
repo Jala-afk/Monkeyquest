@@ -19,10 +19,10 @@ picture puzzles from the **University of Bedfordshire Banana API**, and unlockin
 - Timers, scoring, speed bonus, **streak bonus**, lives, **hint / 50:50 / skip** lifelines
 - Bananas, XP, player levels, **14 achievements**, a **shop** of monkey accessories
 - **Global leaderboard** (XP and per mode) with head-to-head player comparison
-- Register / login / **guest mode** (upgrade to a full account keeps progress), logout revokes tokens
+- Register / login / **Google Sign-In** / **guest mode** (upgrade to a full account keeps progress), logout revokes tokens and returns to the homepage
 - **Forgot password** with a security question, change password, password strength meter
 - **Privacy centre**: hide from leaderboards, private profile, download my data, delete my account, privacy policy
-- **Friends**: search players, friend requests, friends leaderboard, **challenge a friend** on the same questions
+- **Friends & notifications**: search players, friend requests, friends leaderboard, **challenge a friend** on the same questions, and an interactive **notification panel** in the top bar
 - **5 colour themes** (Jungle, Ocean, Volcano, Night, Candy) and **background music** + sound effects with volume sliders
 - **Pause menu** (server-side clock stop), first-time **tutorial**, splash screen, page transitions, phone layout
 - 3D jungle with an animated monkey, keyboard controls, live **event log**
@@ -90,6 +90,11 @@ monkey-quest/
 ## Updating an existing installation
 After pulling new code, run **`setup.bat`** again. It keeps your `.env`, installs any new packages,
 and `alembic upgrade head` adds the new tables/columns without losing data.
+
+### Optional: enabling Google Sign-In
+1. Create an **OAuth 2.0 Client ID** (Web application) in [Google Cloud Console](https://console.cloud.google.com/apis/credentials) and add `http://localhost:5173` under **Authorised JavaScript origins**.
+2. Set `GOOGLE_CLIENT_ID=<your-client-id>` in `backend/.env` and `VITE_GOOGLE_CLIENT_ID=<your-client-id>` in `frontend/.env`.
+3. Restart the backend and frontend servers.
 
 ## Documentation
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) – distributed architecture, diagrams, database, API
