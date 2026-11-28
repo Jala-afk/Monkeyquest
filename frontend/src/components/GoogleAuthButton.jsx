@@ -73,8 +73,8 @@ export default function GoogleAuthButton({ onSuccess, onError, label = 'Continue
               onSuccessRef.current?.(user)
             } catch (err) {
               const msg = errorMessage(err)
-              setNotice(msg)
-              onErrorRef.current?.(msg)
+              if (onErrorRef.current) onErrorRef.current(msg)
+              else setNotice(msg)
             } finally {
               setBusy(false)
             }
@@ -103,13 +103,18 @@ export default function GoogleAuthButton({ onSuccess, onError, label = 'Continue
     const msg = !clientId
       ? 'Google login needs a Google OAuth Client ID: set GOOGLE_CLIENT_ID in backend/.env and VITE_GOOGLE_CLIENT_ID in frontend/.env.'
       : 'Google Sign-In is still loading or blocked by your browser. Check your connection and try again.'
-    setNotice(msg)
-    onErrorRef.current?.(msg)
+    if (onErrorRef.current) onErrorRef.current(msg)
+    else setNotice(msg)
   }
 
   return (
     <div className={className}>
-      {clientId && <div ref={btnRef} className={`flex justify-center ${gsiReady ? '' : 'hidden'}`} />}
+      {clientId && <div ref={btnRef} className={`flex justify-center ${gsiReady && !busy ? '' : 'hidden'}`} />}
+      {clientId && gsiReady && busy && (
+        <p className="rounded-2xl bg-white/10 px-4 py-3 text-center text-sm font-semibold text-white/85">
+          Signing in with Google…
+        </p>
+      )}
       {(!clientId || !gsiReady) && (
         <button
           type="button"

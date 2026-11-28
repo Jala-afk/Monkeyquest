@@ -105,6 +105,7 @@ export function AuthProvider({ children }) {
       /* already logged out on the server */
     }
     clearToken()
+    window.google?.accounts?.id?.disableAutoSelect?.()
     // Navigate to the homepage before clearing user so ProtectedRoute does not redirect to /login.
     navigate('/', { replace: true })
     setUser(null)
