@@ -1,9 +1,9 @@
 # 🐒 Monkey Quest – Jungle Quiz Adventure
 
-**CIS046-3 Software For Enterprise – Assignment 1** · Gnanajothy (Jothy)
+CIS046-3 Software For Enterprise – Assignment · jalatheepan (jala)
 
 A quiz adventure game where a monkey collects bananas by answering questions, solving live
-picture puzzles from the **University of Bedfordshire Banana API**, and unlocking five worlds.
+picture puzzles from the University of Bedfordshire Banana API, and unlocking five worlds.
 
 | Layer | Technology |
 |---|---|
@@ -30,9 +30,9 @@ picture puzzles from the **University of Bedfordshire Banana API**, and unlockin
 ## Quick start (Windows)
 Needs: **Python 3.10+**, **Node.js 20.19+/22.12+**, **PostgreSQL** running locally.
 
-1. Double-click **`setup.bat`** – enter your PostgreSQL password when asked. It installs everything,
+1. Double-click 'setup.bat` – enter your PostgreSQL password when asked. It installs everything,
    creates the `monkey_quest` database, builds the tables, loads the questions and runs the tests.
-2. Double-click **`start.bat`** – opens the backend and frontend windows and the game at
+2. Double-click `start.bat`– opens the backend and frontend windows and the game at
    http://localhost:5173
 
 Interactive API docs (Swagger): http://localhost:8000/docs
