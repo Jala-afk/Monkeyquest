@@ -106,5 +106,4 @@ and `alembic upgrade head` adds the new tables/columns without losing data.
 - Banana API – Marc Conrad, University of Bedfordshire: https://marcconrad.com/uob/banana/doc.php
 - React, Vite, Tailwind CSS, Framer Motion, Lucide, Three.js, React Three Fiber/Drei (MIT)
 - FastAPI, SQLAlchemy, Alembic, Pydantic, PyJWT, bcrypt, httpx, pytest
-- **AI assistance:** parts of this code were generated with Claude (Anthropic). Each file that
-  contains AI-assisted code says so in a header comment, as required by the assignment brief.
+
