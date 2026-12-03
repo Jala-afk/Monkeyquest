@@ -4,10 +4,10 @@ from app.models.game import BananaPuzzle, DailyChallenge, GameSession, PlayerAns
 from app.models.social import (
     Achievement, Challenge, Friendship, LeaderboardScore, Notification, PlayerAchievement, PlayerReward, Reward,
 )
-from app.models.user import PlayerProfile, User
+from app.models.user import AuthCode, PlayerProfile, User
 
 __all__ = [
-    "User", "PlayerProfile",
+    "User", "PlayerProfile", "AuthCode",
     "World", "Level", "Category", "Question", "AnswerOption",
     "DailyChallenge", "GameSession", "BananaPuzzle", "PlayerAnswer", "PlayerProgress",
     "LeaderboardScore", "Achievement", "PlayerAchievement", "Reward", "PlayerReward",

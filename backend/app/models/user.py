@@ -27,16 +27,39 @@ class User(Base):
     security_answer_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
     # Increasing this number invalidates every JWT issued before (used for logout).
     token_version: Mapped[int] = mapped_column(Integer, default=0)
+    mfa_enabled: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     profile: Mapped["PlayerProfile"] = relationship(
         back_populates="user", uselist=False, cascade="all, delete-orphan"
     )
+    auth_codes: Mapped[list["AuthCode"]] = relationship(
+        back_populates="user", cascade="all, delete-orphan"
+    )
 
     @property
     def has_password(self) -> bool:
         return bool(self.password_hash)
+
+
+class AuthCode(Base):
+    """One-time codes for email MFA login and password reset (OTP + reset link token)."""
+
+    __tablename__ = "auth_codes"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    purpose: Mapped[str] = mapped_column(String(20), index=True)  # "login_mfa" | "password_reset"
+    code_hash: Mapped[str] = mapped_column(String(64))
+    link_token_hash: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    challenge_token: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    used: Mapped[bool] = mapped_column(Boolean, default=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    user: Mapped[User] = relationship(back_populates="auth_codes")
 
 
 class PlayerProfile(Base):

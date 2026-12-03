@@ -59,12 +59,34 @@ class LoginRequest(BaseModel):
     password: str = Field(min_length=1, max_length=64)
 
 
+class LoginOtpVerifyRequest(BaseModel):
+    mfa_token: str = Field(min_length=10, max_length=128)
+    otp: str = Field(min_length=4, max_length=12)
+
+
+class LoginOtpResendRequest(BaseModel):
+    mfa_token: str = Field(min_length=10, max_length=128)
+
+
+class MfaToggleRequest(BaseModel):
+    enabled: bool
+
+
 class GoogleAuthRequest(BaseModel):
     credential: str = Field(min_length=10, max_length=4096)
 
 
 class ForgotPasswordRequest(BaseModel):
     login: str = Field(min_length=3, max_length=255)
+
+
+class EmailResetPasswordRequest(BaseModel):
+    token: str | None = Field(default=None, max_length=128)
+    login: str | None = Field(default=None, max_length=255)
+    otp: str | None = Field(default=None, max_length=12)
+    new_password: str = Field(min_length=8, max_length=64)
+
+    _password = field_validator("new_password")(check_password_strength)
 
 
 class ResetPasswordRequest(BaseModel):
@@ -138,6 +160,7 @@ class UserOut(BaseModel):
     email: str | None
     is_guest: bool
     auth_provider: str = "local"
+    mfa_enabled: bool = False
     security_question: str | None = None
     profile: ProfileOut
 
@@ -146,6 +169,17 @@ class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
     user: UserOut
+
+
+class LoginResponse(BaseModel):
+    mfa_required: bool = False
+    access_token: str | None = None
+    token_type: str = "bearer"
+    user: UserOut | None = None
+    mfa_token: str | None = None
+    masked_email: str | None = None
+    email_sent: bool = True
+    dev_otp: str | None = None
 
 
 class ProfileUpdate(BaseModel):

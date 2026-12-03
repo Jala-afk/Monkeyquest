@@ -57,8 +57,24 @@ export function AuthProvider({ children }) {
   }, [])
 
   const login = useCallback(
-    async (loginName, password) => handleAuth((await api.post('/api/auth/login', { login: loginName, password })).data),
+    async (loginName, password) => {
+      const { data } = await api.post('/api/auth/login', { login: loginName, password })
+      if (!data.mfa_required) {
+        handleAuth(data)
+      }
+      return data
+    },
     [handleAuth],
+  )
+
+  const verifyLoginOtp = useCallback(
+    async (mfaToken, otp) => handleAuth((await api.post('/api/auth/login/verify-otp', { mfa_token: mfaToken, otp })).data),
+    [handleAuth],
+  )
+
+  const resendLoginOtp = useCallback(
+    async (mfaToken) => (await api.post('/api/auth/login/resend-otp', { mfa_token: mfaToken })).data,
+    [],
   )
 
   const loginWithGoogle = useCallback(
@@ -82,6 +98,18 @@ export function AuthProvider({ children }) {
     async (details) => handleAuth((await api.post('/api/auth/reset-password', details)).data),
     [handleAuth],
   )
+
+  // Forgot password via email OTP or reset link
+  const resetPasswordByEmail = useCallback(
+    async (details) => handleAuth((await api.post('/api/auth/reset-password/email', details)).data),
+    [handleAuth],
+  )
+
+  const toggleMfa = useCallback(async (enabled) => {
+    const { data } = await api.patch('/api/auth/mfa', { enabled })
+    setUser(data)
+    return data
+  }, [])
 
   // Changing the password logs out other devices; this device receives a fresh token
   const changePassword = useCallback(async (currentPassword, newPassword) => {
@@ -122,6 +150,8 @@ export function AuthProvider({ children }) {
       user,
       loading,
       login,
+      verifyLoginOtp,
+      resendLoginOtp,
       loginWithGoogle,
       register,
       upgradeGuest,
@@ -131,12 +161,16 @@ export function AuthProvider({ children }) {
       setProfile,
       setUser,
       resetPassword,
+      resetPasswordByEmail,
       changePassword,
+      toggleMfa,
     }),
     [
       user,
       loading,
       login,
+      verifyLoginOtp,
+      resendLoginOtp,
       loginWithGoogle,
       register,
       upgradeGuest,
@@ -145,7 +179,9 @@ export function AuthProvider({ children }) {
       refreshUser,
       setProfile,
       resetPassword,
+      resetPasswordByEmail,
       changePassword,
+      toggleMfa,
     ],
   )
 

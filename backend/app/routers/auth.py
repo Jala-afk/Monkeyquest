@@ -15,23 +15,27 @@
 import hashlib
 import re
 import secrets
+import smtplib
+from datetime import timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import func, or_, select
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.config import settings
 from app.database import get_db, utcnow
-from app.models import PlayerProfile, User
+from app.models import AuthCode, PlayerProfile, User
 from app.schemas import (
-    SECURITY_QUESTIONS, ChangePasswordRequest, ForgotPasswordRequest, GoogleAuthRequest,
-    LoginRequest, RegisterRequest, ResetPasswordRequest, SecurityQuestionUpdate, TokenResponse, UserOut,
+    SECURITY_QUESTIONS, ChangePasswordRequest, EmailResetPasswordRequest,
+    ForgotPasswordRequest, GoogleAuthRequest, LoginOtpResendRequest, LoginOtpVerifyRequest,
+    LoginRequest, LoginResponse, MfaToggleRequest, RegisterRequest, ResetPasswordRequest,
+    SecurityQuestionUpdate, TokenResponse, UserOut,
 )
 from app.security import (
     create_access_token, get_current_user, get_optional_user, hash_answer, hash_password,
     login_limiter, reset_limiter, verify_answer, verify_password,
 )
-from app.services import google_auth
+from app.services import email_service, google_auth
 from app.services.google_auth import GoogleAuthError
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
@@ -39,6 +43,42 @@ router = APIRouter(prefix="/api/auth", tags=["auth"])
 
 def _token_response(user: User) -> TokenResponse:
     return TokenResponse(access_token=create_access_token(user), user=UserOut.model_validate(user))
+
+
+def _is_expired(expires_at) -> bool:
+    exp = expires_at if expires_at.tzinfo is not None else expires_at.replace(tzinfo=timezone.utc)
+    return exp < utcnow()
+
+
+def _issue_login_mfa(db: Session, user: User) -> LoginResponse:
+    db.execute(
+        update(AuthCode)
+        .where(AuthCode.user_id == user.id, AuthCode.purpose == "login_mfa", AuthCode.used.is_(False))
+        .values(used=True)
+    )
+    otp = email_service.generate_otp()
+    mfa_token = email_service.generate_token()
+    db.add(AuthCode(
+        user_id=user.id,
+        purpose="login_mfa",
+        code_hash=email_service.hash_code(otp),
+        challenge_token=mfa_token,
+        expires_at=utcnow() + timedelta(minutes=10),
+    ))
+    db.commit()
+
+    try:
+        sent = email_service.send_login_otp_email(user.email, user.username, otp)
+    except (smtplib.SMTPException, OSError) as err:
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, "Could not send verification email") from err
+
+    return LoginResponse(
+        mfa_required=True,
+        mfa_token=mfa_token,
+        masked_email=email_service.mask_email(user.email),
+        email_sent=sent,
+        dev_otp=None if sent else otp,
+    )
 
 
 def _ensure_unique(db: Session, username: str, email: str, exclude_id: int | None = None):
@@ -142,7 +182,7 @@ def register(body: RegisterRequest, db: Session = Depends(get_db)):
     return _token_response(user)
 
 
-@router.post("/login", response_model=TokenResponse)
+@router.post("/login", response_model=LoginResponse)
 def login(body: LoginRequest, db: Session = Depends(get_db)):
     if login_limiter.is_blocked(body.login):
         raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS,
@@ -153,9 +193,74 @@ def login(body: LoginRequest, db: Session = Depends(get_db)):
         # Same message for "no such user" and "wrong password" so attackers learn nothing.
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Incorrect username or password")
     login_limiter.reset(body.login)
+
+    if user.mfa_enabled and user.email:
+        return _issue_login_mfa(db, user)
+
+    user.last_login_at = utcnow()
+    db.commit()
+    return LoginResponse(
+        mfa_required=False,
+        access_token=create_access_token(user),
+        user=UserOut.model_validate(user),
+    )
+
+
+@router.post("/login/verify-otp", response_model=TokenResponse)
+def verify_login_otp(body: LoginOtpVerifyRequest, db: Session = Depends(get_db)):
+    row = db.scalar(
+        select(AuthCode).where(
+            AuthCode.challenge_token == body.mfa_token,
+            AuthCode.purpose == "login_mfa",
+            AuthCode.used.is_(False),
+        )
+    )
+    if row is None or _is_expired(row.expires_at):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Verification code expired. Please log in again.")
+    if row.attempts >= 5:
+        row.used = True
+        db.commit()
+        raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS, "Too many wrong codes. Please log in again.")
+    if not email_service.verify_code(body.otp, row.code_hash):
+        row.attempts += 1
+        if row.attempts >= 5:
+            row.used = True
+        db.commit()
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Invalid verification code")
+
+    row.used = True
+    user = row.user
     user.last_login_at = utcnow()
     db.commit()
     return _token_response(user)
+
+
+@router.post("/login/resend-otp", response_model=LoginResponse)
+def resend_login_otp(body: LoginOtpResendRequest, db: Session = Depends(get_db)):
+    row = db.scalar(
+        select(AuthCode).where(
+            AuthCode.challenge_token == body.mfa_token,
+            AuthCode.purpose == "login_mfa",
+            AuthCode.used.is_(False),
+        )
+    )
+    if row is None or _is_expired(row.expires_at):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Login session expired. Please log in again.")
+    return _issue_login_mfa(db, row.user)
+
+
+@router.patch("/mfa", response_model=UserOut)
+def toggle_mfa(body: MfaToggleRequest, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    if user.is_guest:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Create an account first")
+    if not user.email:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "An email address is required for MFA")
+    if not user.password_hash:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Google accounts use Google verification")
+    user.mfa_enabled = body.enabled
+    db.commit()
+    db.refresh(user)
+    return user
 
 
 @router.post("/guest", response_model=TokenResponse, status_code=201)
@@ -232,6 +337,102 @@ def reset_password(body: ResetPasswordRequest, db: Session = Depends(get_db)):
     login_limiter.reset(body.login)
     user.password_hash = hash_password(body.new_password)
     user.token_version += 1   # log out every other device
+    user.last_login_at = utcnow()
+    db.commit()
+    return _token_response(user)
+
+
+@router.post("/forgot-password/email")
+def forgot_password_email(body: ForgotPasswordRequest, db: Session = Depends(get_db)):
+    """Send both a 6-digit Reset OTP and a Reset Link to the user's email."""
+    user = _find_registered(db, body.login)
+    response = {"message": "If an account with that email exists, a reset OTP and reset link have been sent."}
+    if user is None or not user.email or not user.password_hash:
+        return response
+
+    db.execute(
+        update(AuthCode)
+        .where(AuthCode.user_id == user.id, AuthCode.purpose == "password_reset", AuthCode.used.is_(False))
+        .values(used=True)
+    )
+    otp = email_service.generate_otp()
+    reset_token = email_service.generate_token()
+    db.add(AuthCode(
+        user_id=user.id,
+        purpose="password_reset",
+        code_hash=email_service.hash_code(otp),
+        link_token_hash=email_service.hash_code(reset_token),
+        challenge_token=email_service.generate_token(),
+        expires_at=utcnow() + timedelta(minutes=15),
+    ))
+    db.commit()
+
+    reset_link = f"{settings.frontend_origin.rstrip('/')}/forgot-password?token={reset_token}"
+    try:
+        sent = email_service.send_password_reset_email(user.email, user.username, otp, reset_link)
+    except (smtplib.SMTPException, OSError) as err:
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, "Could not send password reset email") from err
+
+    response["email_sent"] = sent
+    response["masked_email"] = email_service.mask_email(user.email)
+    if not sent:
+        response["dev_otp"] = otp
+        response["dev_reset_link"] = reset_link
+    return response
+
+
+@router.post("/reset-password/email", response_model=TokenResponse)
+def reset_password_email(body: EmailResetPasswordRequest, db: Session = Depends(get_db)):
+    """Reset password using either a Reset Link token or (email/username + 6-digit Reset OTP)."""
+    row: AuthCode | None = None
+    if body.token:
+        token_hash = email_service.hash_code(body.token)
+        row = db.scalar(
+            select(AuthCode).where(
+                AuthCode.link_token_hash == token_hash,
+                AuthCode.purpose == "password_reset",
+                AuthCode.used.is_(False),
+            )
+        )
+        if row is None or _is_expired(row.expires_at):
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "Reset link is invalid or has expired")
+        user = row.user
+    elif body.login and body.otp:
+        if reset_limiter.is_blocked(body.login):
+            raise HTTPException(status.HTTP_429_TOO_MANY_REQUESTS,
+                                "Too many attempts. Please wait 15 minutes and try again.")
+        user = _find_registered(db, body.login)
+        if user is not None:
+            row = db.scalar(
+                select(AuthCode)
+                .where(
+                    AuthCode.user_id == user.id,
+                    AuthCode.purpose == "password_reset",
+                    AuthCode.used.is_(False),
+                )
+                .order_by(AuthCode.id.desc())
+            )
+        if row is None or _is_expired(row.expires_at) or row.attempts >= 5:
+            reset_limiter.record_failure(body.login)
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "Reset OTP is invalid or has expired")
+        if not email_service.verify_code(body.otp, row.code_hash):
+            row.attempts += 1
+            if row.attempts >= 5:
+                row.used = True
+            db.commit()
+            reset_limiter.record_failure(body.login)
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, "Invalid reset OTP")
+        reset_limiter.reset(body.login)
+        login_limiter.reset(body.login)
+    else:
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST,
+            "Provide a reset link token or your email/username with the 6-digit OTP",
+        )
+
+    row.used = True
+    user.password_hash = hash_password(body.new_password)
+    user.token_version += 1
     user.last_login_at = utcnow()
     db.commit()
     return _token_response(user)

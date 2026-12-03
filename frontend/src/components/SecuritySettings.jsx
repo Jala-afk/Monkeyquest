@@ -1,9 +1,10 @@
-// Settings section: change password and security question (VIRTUAL IDENTITY)
+// Settings section: Email MFA toggle, change password, and security question (VIRTUAL IDENTITY)
 import { useEffect, useState } from 'react'
-import { KeyRound, ShieldCheck, ShieldAlert } from 'lucide-react'
+import { KeyRound, MailCheck, ShieldAlert, ShieldCheck } from 'lucide-react'
 import { Field, SelectField } from './AuthCard'
 import GameButton from './GameButton'
 import PasswordStrength from './PasswordStrength'
+import { Toggle } from './PrivacySettings'
 import { useAuth } from '../context/AuthContext'
 import api, { errorMessage } from '../services/api'
 import { toast } from '../services/toast'
@@ -167,7 +168,8 @@ function SecurityQuestionForm() {
 }
 
 export default function SecuritySettings() {
-  const { user } = useAuth()
+  const { user, toggleMfa } = useAuth()
+  const [mfaBusy, setMfaBusy] = useState(false)
   if (user.is_guest) return null
   if (user.auth_provider === 'google') {
     return (
@@ -177,10 +179,38 @@ export default function SecuritySettings() {
       </div>
     )
   }
+
+  const handleMfaToggle = async (enabled) => {
+    setMfaBusy(true)
+    try {
+      await toggleMfa(enabled)
+      toast(enabled ? 'Email MFA turned ON for login' : 'Email MFA turned OFF')
+    } catch (err) {
+      toast(errorMessage(err), 'error')
+    } finally {
+      setMfaBusy(false)
+    }
+  }
+
   return (
-    <div className="grid gap-4 md:grid-cols-2">
-      <ChangePasswordForm />
-      <SecurityQuestionForm />
+    <div className="space-y-4">
+      <div className={mfaBusy ? 'pointer-events-none opacity-60' : ''}>
+        <Toggle
+          icon={MailCheck}
+          label={`Email MFA (Two-Factor Login): ${user.mfa_enabled ? 'ON' : 'OFF'}`}
+          description={
+            user.email
+              ? `When ON, logging in sends a 6-digit OTP code to ${user.email}`
+              : 'Add an email address to enable Email MFA'
+          }
+          checked={Boolean(user.mfa_enabled)}
+          onChange={handleMfaToggle}
+        />
+      </div>
+      <div className="grid gap-4 md:grid-cols-2">
+        <ChangePasswordForm />
+        <SecurityQuestionForm />
+      </div>
     </div>
   )
 }
